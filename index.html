@@ -1,0 +1,294 @@
+<title>مصحّح الكيبورد</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one narrow column. A row of real keycaps (Latin + Arabic legends) sits on top, then the input and output panels side by side on desktop, stacked on phones. */
+:root {
+  --bg: #E8EDF1;
+  --surface: #F8FAFB;
+  --out: #EAF5F6;
+  --fg: #101B25;
+  --muted: #4F5E6B;
+  --line: #C5D0D9;
+  --accent: #0A6E78;
+  --on-accent: #FFFFFF;
+  --key: #FFFFFF;
+  --key-edge: #B3BFC9;
+  --ok: #1B7A3E;
+  --font-ar: 'Cairo', system-ui, 'Segoe UI', Tahoma, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D151C;
+    --surface: #15202A;
+    --out: #0F2A31;
+    --fg: #E7EEF4;
+    --muted: #9AA9B6;
+    --line: #293845;
+    --accent: #43C6D1;
+    --on-accent: #06242A;
+    --key: #1C2A36;
+    --key-edge: #070C10;
+    --ok: #5BD28A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D151C;
+  --surface: #15202A;
+  --out: #0F2A31;
+  --fg: #E7EEF4;
+  --muted: #9AA9B6;
+  --line: #293845;
+  --accent: #43C6D1;
+  --on-accent: #06242A;
+  --key: #1C2A36;
+  --key-edge: #070C10;
+  --ok: #5BD28A;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ar);
+  font-size: 16px;
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 40px;
+}
+.wrap { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+
+header h1 { margin: 0 0 4px; font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 800; line-height: 1.25; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); font-size: 1.05rem; max-width: 52ch; }
+
+/* keycaps */
+.keys-block { display: flex; flex-direction: column; gap: 8px; }
+.keys { direction: ltr; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
+.key {
+  position: relative;
+  aspect-ratio: 1 / 1.12;
+  background: var(--key);
+  border: 1px solid var(--line);
+  border-bottom: 3px solid var(--key-edge);
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+}
+.key .en { position: absolute; top: 3px; left: 5px; font-family: var(--font-mono); font-size: 0.62rem; color: var(--muted); text-transform: uppercase; }
+.key .ar { font-size: clamp(1.05rem, 3.6vw, 1.7rem); font-weight: 600; line-height: 1; padding-top: 6px; }
+.key.bump::after { content: ""; position: absolute; bottom: 5px; left: 50%; width: 36%; height: 2px; margin-left: -18%; background: var(--muted); border-radius: 2px; }
+.keys-note { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 3px; gap: 3px; }
+.seg button { font: inherit; font-size: 0.95rem; color: var(--fg); background: transparent; border: 0; border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.95rem; color: var(--muted); cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+/* panels */
+.panels { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 720px) { .panels { grid-template-columns: 1fr 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.panel.result { background: var(--out); border-color: var(--accent); }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.panel-head label { font-weight: 600; }
+.dir-chip { font-size: 0.85rem; color: var(--muted); }
+textarea {
+  width: 100%; min-height: 150px; resize: vertical;
+  font-family: var(--font-ar); font-size: 1.2rem; line-height: 1.7;
+  color: var(--fg); background: transparent;
+  border: 0; outline: 0; padding: 4px 2px;
+}
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { font: inherit; font-size: 0.95rem; font-weight: 600; border-radius: 9px; padding: 8px 16px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.status { font-size: 0.9rem; color: var(--ok); min-height: 1.4em; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chips span { color: var(--muted); font-size: 0.92rem; }
+.chip { font: inherit; font-size: 0.92rem; border: 1px dashed var(--muted); background: transparent; color: var(--fg); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.foot { margin: 0; color: var(--muted); font-size: 0.88rem; }
+
+button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panel:focus-within { border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap" lang="ar" dir="rtl">
+  <header>
+    <h1>مصحّح الكيبورد</h1>
+    <p>كتبت والكيبورد على لغة غلط؟ الصق النص هنا وهيتحوّل لحروفه الصح فورًا.</p>
+  </header>
+
+  <section class="keys-block" aria-label="صف الحروف الأوسط في الكيبورد">
+    <div class="keys" aria-hidden="true">
+      <div class="key"><span class="en">a</span><span class="ar">ش</span></div>
+      <div class="key"><span class="en">s</span><span class="ar">س</span></div>
+      <div class="key"><span class="en">d</span><span class="ar">ي</span></div>
+      <div class="key bump"><span class="en">f</span><span class="ar">ب</span></div>
+      <div class="key"><span class="en">g</span><span class="ar">ل</span></div>
+      <div class="key"><span class="en">h</span><span class="ar">ا</span></div>
+      <div class="key bump"><span class="en">j</span><span class="ar">ت</span></div>
+      <div class="key"><span class="en">k</span><span class="ar">ن</span></div>
+      <div class="key"><span class="en">l</span><span class="ar">م</span></div>
+      <div class="key"><span class="en">;</span><span class="ar">ك</span></div>
+    </div>
+    <p class="keys-note">نفس الزرار، لغتين. لو كتبت <bdi dir="ltr" style="font-family: var(--font-mono)">hgsghl</bdi> والكيبورد إنجليزي، المقصود كان «السلام».</p>
+  </section>
+
+  <section class="controls" aria-label="الإعدادات">
+    <div class="seg" role="group" aria-label="اتجاه التحويل">
+      <button type="button" id="mode-auto" data-mode="auto" aria-pressed="true">تلقائي</button>
+      <button type="button" id="mode-ea" data-mode="ea" aria-pressed="false">من <bdi>English</bdi> لعربي</button>
+      <button type="button" id="mode-ae" data-mode="ae" aria-pressed="false">من عربي لـ <bdi>English</bdi></button>
+    </div>
+    <label class="check" for="lower"><input type="checkbox" id="lower" checked> اعتبر الحروف الكبيرة صغيرة</label>
+  </section>
+
+  <section class="panels">
+    <div class="panel">
+      <div class="panel-head">
+        <label for="input">النص الغلط</label>
+        <span class="dir-chip" id="dir-chip" aria-live="polite"></span>
+      </div>
+      <textarea id="input" dir="auto" spellcheck="false" placeholder="اكتب أو الصق النص هنا"></textarea>
+      <div class="actions">
+        <button type="button" class="btn" id="clear">مسح</button>
+      </div>
+    </div>
+    <div class="panel result">
+      <div class="panel-head">
+        <label for="output">بعد التصليح</label>
+      </div>
+      <textarea id="output" dir="auto" readonly spellcheck="false" placeholder="النتيجة هتظهر هنا"></textarea>
+      <div class="actions">
+        <button type="button" class="btn primary" id="copy">نسخ النتيجة</button>
+        <button type="button" class="btn" id="swap">انقل النتيجة للمدخل</button>
+        <span class="status" id="status" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="chips">
+    <span>جرّب مثال:</span>
+    <button type="button" class="chip" data-example="hgsghl ugd;l">hgsghl ugd;l</button>
+    <button type="button" class="chip" data-example="اثممخ صخقمي">اثممخ صخقمي</button>
+  </div>
+
+  <p class="foot">التحويل بيتم داخل المتصفح بس. النص اللي بتكتبه مش بيتبعت لأي مكان. بيستخدم شكل الكيبورد العربي العادي (Arabic 101).</p>
+</div>
+
+<script>
+/*CORE*/
+var EN2AR = {
+  q:'ض', w:'ص', e:'ث', r:'ق', t:'ف', y:'غ', u:'ع', i:'ه', o:'خ', p:'ح', '[':'ج', ']':'د',
+  a:'ش', s:'س', d:'ي', f:'ب', g:'ل', h:'ا', j:'ت', k:'ن', l:'م', ';':'ك', "'":'ط',
+  z:'ئ', x:'ء', c:'ؤ', v:'ر', b:'لا', n:'ى', m:'ة', ',':'و', '.':'ز', '/':'ظ', '`':'ذ'
+};
+var EN2AR_SHIFT = {
+  T:'لإ', Y:'إ', G:'لأ', H:'أ', B:'لآ', N:'آ', K:'،', P:'؛', '?':'؟',
+  Q:'َ', W:'ً', E:'ُ', R:'ٌ', A:'ِ', S:'ٍ', X:'ْ'
+};
+var AR2EN = {};
+Object.keys(EN2AR).forEach(function (k) { if (EN2AR[k].length === 1) AR2EN[EN2AR[k]] = k; });
+Object.keys(EN2AR_SHIFT).forEach(function (k) { if (EN2AR_SHIFT[k].length === 1) AR2EN[EN2AR_SHIFT[k]] = k; });
+AR2EN['ﻻ'] = 'b'; AR2EN['ﻷ'] = 'G'; AR2EN['ﻵ'] = 'B'; AR2EN['ﻹ'] = 'T';
+
+function arabicCount(s) { var m = s.match(/[؀-ۿﭐ-﷿ﹰ-﻿]/g); return m ? m.length : 0; }
+function latinCount(s) { var m = s.match(/[A-Za-z]/g); return m ? m.length : 0; }
+
+function detectMode(text) { return arabicCount(text) > latinCount(text) ? 'ae' : 'ea'; }
+
+function convert(text, mode, lowerCaps) {
+  var out = '', i, ch;
+  if (mode === 'auto') mode = detectMode(text);
+  if (mode === 'ea') {
+    for (i = 0; i < text.length; i++) {
+      ch = text[i];
+      if (lowerCaps && ch >= 'A' && ch <= 'Z') ch = ch.toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(EN2AR_SHIFT, ch)) out += EN2AR_SHIFT[ch];
+      else if (Object.prototype.hasOwnProperty.call(EN2AR, ch)) out += EN2AR[ch];
+      else out += ch;
+    }
+  } else {
+    for (i = 0; i < text.length; i++) {
+      ch = text[i];
+      out += Object.prototype.hasOwnProperty.call(AR2EN, ch) ? AR2EN[ch] : ch;
+    }
+  }
+  return { text: out, mode: mode };
+}
+/*END*/
+
+(function () {
+  var input = document.getElementById('input');
+  var output = document.getElementById('output');
+  var chip = document.getElementById('dir-chip');
+  var status = document.getElementById('status');
+  var lower = document.getElementById('lower');
+  var modeBtns = document.querySelectorAll('[data-mode]');
+  var mode = 'auto';
+  var statusTimer = null;
+
+  function setStatus(msg) {
+    status.textContent = msg;
+    clearTimeout(statusTimer);
+    if (msg) statusTimer = setTimeout(function () { status.textContent = ''; }, 2500);
+  }
+
+  function update() {
+    var text = input.value;
+    if (!text) { output.value = ''; chip.textContent = ''; return; }
+    var r = convert(text, mode, lower.checked);
+    output.value = r.text;
+    chip.textContent = (mode === 'auto' ? 'تم الاكتشاف: ' : 'الاتجاه: ') + (r.mode === 'ea' ? 'English ← عربي' : 'عربي ← English');
+  }
+
+  modeBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      mode = b.getAttribute('data-mode');
+      modeBtns.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      update();
+    });
+  });
+  input.addEventListener('input', update);
+  lower.addEventListener('change', update);
+
+  document.getElementById('clear').addEventListener('click', function () {
+    input.value = ''; update(); input.focus();
+  });
+
+  document.getElementById('swap').addEventListener('click', function () {
+    if (!output.value) return;
+    input.value = output.value; update(); input.focus();
+  });
+
+  document.querySelectorAll('[data-example]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      input.value = b.getAttribute('data-example'); update();
+    });
+  });
+
+  function fallbackCopy() {
+    var ok = false;
+    try { output.focus(); output.select(); ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    setStatus(ok ? 'تم النسخ' : 'حدّد النص وانسخه يدويًا');
+  }
+  document.getElementById('copy').addEventListener('click', function () {
+    var t = output.value;
+    if (!t) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(t).then(function () { setStatus('تم النسخ'); }, fallbackCopy);
+      } else { fallbackCopy(); }
+    } catch (e) { fallbackCopy(); }
+  });
+
+  input.value = 'hgsghl ugd;l';
+  update();
+})();
+</script>
